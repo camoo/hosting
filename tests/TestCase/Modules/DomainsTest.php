@@ -39,6 +39,11 @@ class DomainsTest extends TestCase
         $this->assertInstanceOf(Response::class, $this->oClientMocked->renew([]));
     }
 
+    public function testSetAutoRenew(): void
+    {
+        self::assertInstanceOf(Response::class, $this->oClientMocked->setAutoRenew(11, true));
+    }
+
     public function testSuspend(): void
     {
         $this->assertInstanceOf(Response::class, $this->oClientMocked->suspend(111));
@@ -67,5 +72,27 @@ class DomainsTest extends TestCase
     public function testTransfer(): void
     {
         $this->assertInstanceOf(Response::class, $this->oClientMocked->transfer([]));
+    }
+
+    public function testGetDetails(): void
+    {
+        $this->assertInstanceOf(Response::class, $this->oClientMocked->getDetails(11));
+    }
+
+    public function testModifyNameservers(): void
+    {
+        $this->assertInstanceOf(Response::class, $this->oClientMocked->modifyNs(11, ['ns1.example.com', 'ns2.example.com']));
+    }
+
+    public function testTheftProtection(): void
+    {
+        self::assertInstanceOf(Response::class, $this->oClientMocked->enableTheftProtection(11));
+        self::assertInstanceOf(Response::class, $this->oClientMocked->disableTheftProtection(11));
+    }
+
+    public function testWhoisPrivacy(): void
+    {
+        self::assertInstanceOf(Response::class, $this->oClientMocked->enableWhoisPrivacy(11));
+        self::assertInstanceOf(Response::class, $this->oClientMocked->disableWhoisPrivacy(11));
     }
 }

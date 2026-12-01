@@ -37,6 +37,17 @@ class Domains extends AppModules
         return $this->client->post('domains/renew', $data);
     }
 
+    /**
+     * Set automatic renewal to a known state so the request is safe to retry.
+     */
+    public function setAutoRenew(int $id, bool $enabled): Response
+    {
+        return $this->client->post('domains/auto-renew', [
+            'id' => $id,
+            'enabled' => $enabled ? 1 : 0,
+        ]);
+    }
+
     public function suspend(int $id): Response
     {
         return $this->client->post('domains/suspend', ['id' => $id]);

@@ -7,6 +7,7 @@ namespace CamooHosting\Test\TestCase\Modules;
 use Camoo\Hosting\Lib\Client;
 use Camoo\Hosting\Lib\Response;
 use Camoo\Hosting\Modules\Customers;
+use Camoo\Hosting\Modules\Domains;
 use Camoo\Hosting\Modules\Payments;
 use PHPUnit\Framework\TestCase;
 
@@ -34,5 +35,16 @@ final class RequestEncodingTest extends TestCase
 
         $module = new Payments($client);
         $module->check('payment/with spaces');
+    }
+
+    public function testAutoRenewSendsExplicitDesiredState(): void
+    {
+        $client = $this->createMock(Client::class);
+        $client->expects($this->once())
+            ->method('post')
+            ->with('domains/auto-renew', ['id' => 42, 'enabled' => 1])
+            ->willReturn($this->createMock(Response::class));
+
+        new Domains($client)->setAutoRenew(42, true);
     }
 }

@@ -45,6 +45,7 @@ final class RequestEncodingTest extends TestCase
             ->with('domains/auto-renew', ['id' => 42, 'enabled' => 1])
             ->willReturn($this->createMock(Response::class));
 
-        new Domains($client)->setAutoRenew(42, true);
+        $module = new Domains($client);
+        $module->setAutoRenew(42, true);
     }
 }

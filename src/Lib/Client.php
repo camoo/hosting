@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Camoo\Hosting\Lib;
 
-use Camoo\Hosting\Dto\AccessTokenDTO;
 use Camoo\Http\Curl\Domain\Client\ClientInterface;
 use Camoo\Http\Curl\Domain\Entity\Configuration;
 use Camoo\Http\Curl\Domain\Response\ResponseInterface;
@@ -77,7 +76,6 @@ class Client
         if (null === $this->accessToken) {
             return null;
         }
-        /** @var AccessTokenDTO $dto */
         $dto = $this->accessToken->getTokenDTO();
         if (null === $dto) {
             return null;
@@ -89,7 +87,6 @@ class Client
         $this->accessToken->delete();
         $accessToken = $this->accessToken->get();
         $this->accessToken = $accessToken;
-        /** @var AccessTokenDTO $dto */
         $dto = $this->accessToken->getTokenDTO();
 
         return $dto?->accessToken;

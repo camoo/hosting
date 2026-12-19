@@ -228,11 +228,12 @@ class AccessToken implements Stringable
             return null;
         }
 
+        $issuedAt = (int)$data['issued_at'];
         self::$tokenDTO = new AccessTokenDTO(
             $data['access_token'],
             $data['token_type'],
-            $this->getExpiresIn($data['issued_at'], $data['expires_in']),
-            $data['issued_at'],
+            $this->getExpiresIn($issuedAt, (int)$data['expires_in']),
+            $issuedAt,
             $data['scope']
         );
 

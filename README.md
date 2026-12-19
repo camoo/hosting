@@ -59,6 +59,49 @@ if ($response->getStatusCode() !== 200) {
 var_dump($response->getJson());
 ```
 
+Coverage
+--------
+
+The client covers the reseller API operations needed for domain and DNS
+management:
+
+| Capability | Client support | Module |
+| --- | --- | --- |
+| Check availability | Yes | `Domains::checkAvailability()` |
+| Register a domain | Yes | `Domains::register()` |
+| Renew a domain | Yes | `Domains::renew()` |
+| Enable/disable automatic renewal | Yes, idempotently | `Domains::setAutoRenew()` |
+| Activate DNS | Yes | `Dns::activate()` |
+| Add/delete DNS records | Yes | `Dns::add()` / `Dns::delete()` |
+| Nameservers and domain settings | Yes | `Domains` |
+| Subdomains | Yes | `SubDomains` |
+| Reseller customers | Yes | `Customers` |
+| Orders and payments | Yes | `Orders` / `Payments` |
+
+### Scheduled renewals
+
+The package is a stateless API client and does not run cron jobs or workers.
+Call `renew()` from the application scheduler or queue worker for each domain
+that is due for renewal:
+
+```php
+$response = $domains->renew($renewalData);
+```
+
+To enable automatic renewal for a domain, send the desired state rather than
+calling a toggle. Repeating the same request is safe:
+
+```php
+$domains->setAutoRenew($domainId, true);
+```
+
+The scheduler should record the domain ID, request payload, response status,
+and next renewal attempt. The public API exposes one operation per domain.
+
+DNSSEC is deliberately not exposed as a generic DNS operation in this client.
+The backend policy enables DNSSEC only for Antic domains; ordinary DNS record
+management remains available through the `Dns` module.
+
 The client reads `CAMOO_HOSTING_EMAIL` and `CAMOO_HOSTING_PASSWORD` when a
 module needs authentication. This keeps secrets out of PHP source. In a
 dotenv-based application, put them in the untracked `.env` file:

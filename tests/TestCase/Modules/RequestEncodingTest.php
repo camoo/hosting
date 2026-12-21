@@ -121,6 +121,150 @@ final class RequestEncodingTest extends TestCase
         self::assertSame('DNS Record Successfully deleted', $json['result']['message']);
     }
 
+    public function testDnssecListAddAndDeleteEncodeExpectedPayloads(): void
+    {
+        $digest = str_repeat('1A', 32);
+        $listResponse = $this->createJsonResponse([
+            'status' => 'OK',
+            'result' => [
+                'domain_id' => 11735,
+                'domain' => 'example.cm',
+                'records' => [
+                    [
+                        'id' => 88,
+                        'domain_id' => 11735,
+                        'key_tag' => 2371,
+                        'algorithm' => 13,
+                        'digest_type' => 2,
+                        'digest' => $digest,
+                        'source' => 'provided',
+                        'status' => 'applied',
+                    ],
+                ],
+            ],
+        ]);
+        $addResponse = $this->createJsonResponse([
+            'status' => 'OK',
+            'result' => [
+                'id' => 88,
+                'domain_id' => 11735,
+                'domain' => 'example.cm',
+                'key_tag' => 2371,
+                'algorithm' => 13,
+                'digest_type' => 2,
+                'digest' => $digest,
+                'message' => 'DNSSEC DS record added Successfully',
+            ],
+        ]);
+        $deleteResponse = $this->createJsonResponse([
+            'status' => 'OK',
+            'result' => [
+                'id' => 88,
+                'domain_id' => 11735,
+                'domain' => 'example.cm',
+                'message' => 'DNSSEC DS record deleted Successfully',
+            ],
+        ]);
+
+        $client = $this->createMock(Client::class);
+        $client->expects($this->once())
+            ->method('get')
+            ->with('domains/dnssec/list', ['id' => 11735])
+            ->willReturn($listResponse);
+        $client->expects($this->exactly(2))
+            ->method('post')
+            ->willReturnCallback(function (string $url, array $data) use ($digest, $addResponse, $deleteResponse): Response {
+                if ($url === 'domains/dnssec/add') {
+                    self::assertSame([
+                        'id' => 11735,
+                        'key_tag' => 2371,
+                        'algorithm' => 13,
+                        'digest_type' => 2,
+                        'digest' => $digest,
+                    ], $data);
+
+                    return $addResponse;
+                }
+
+                self::assertSame('domains/dnssec/delete', $url);
+                self::assertSame(['id' => 11735, 'ds_id' => 88], $data);
+
+                return $deleteResponse;
+            });
+
+        $module = new Domains($client);
+
+        $listed = $module->getDnssecRecords(11735)->getJson();
+        self::assertSame('example.cm', $listed['result']['domain']);
+        self::assertCount(1, $listed['result']['records']);
+
+        $added = $module->addDnssecRecord(11735, 2371, 13, 2, $digest)->getJson();
+        self::assertSame(88, $added['result']['id']);
+        self::assertSame('DNSSEC DS record added Successfully', $added['result']['message']);
+
+        $deleted = $module->deleteDnssecRecord(11735, 88)->getJson();
+        self::assertSame(88, $deleted['result']['id']);
+        self::assertSame('DNSSEC DS record deleted Successfully', $deleted['result']['message']);
+    }
+
+    public function testDnssecInternalNameserverFlowEncodesExpectedPayloads(): void
+    {
+        $generateResponse = $this->createJsonResponse([
+            'status' => 'OK',
+            'result' => [
+                'domain_id' => 11735,
+                'domain' => 'example.cm',
+                'state' => 'pending',
+                'message' => 'DNSSEC generation is queued.',
+            ],
+        ]);
+        $statusResponse = $this->createJsonResponse([
+            'status' => 'OK',
+            'result' => [
+                'domain_id' => 11735,
+                'domain' => 'example.cm',
+                'nameserver_mode' => 'internal',
+                'state' => 'complete',
+                'has_unapplied_records' => true,
+            ],
+        ]);
+        $applyResponse = $this->createJsonResponse([
+            'status' => 'OK',
+            'result' => [
+                'domain_id' => 11735,
+                'domain' => 'example.cm',
+                'applied_count' => 1,
+                'message' => 'DNSSEC DS record published to .cm registry Successfully',
+            ],
+        ]);
+
+        $client = $this->createMock(Client::class);
+        $client->expects($this->once())
+            ->method('get')
+            ->with('domains/dnssec/status', ['id' => 11735])
+            ->willReturn($statusResponse);
+        $client->expects($this->exactly(2))
+            ->method('post')
+            ->willReturnCallback(function (string $url, array $data) use ($generateResponse, $applyResponse): Response {
+                if ($url === 'domains/dnssec/generate') {
+                    self::assertSame(['id' => 11735], $data);
+
+                    return $generateResponse;
+                }
+
+                self::assertSame('domains/dnssec/apply', $url);
+                self::assertSame(['id' => 11735], $data);
+
+                return $applyResponse;
+            });
+
+        $module = new Domains($client);
+
+        self::assertSame('pending', $module->generateDnssec(11735)->getJson()['result']['state']);
+        self::assertSame('complete', $module->getDnssecStatus(11735)->getJson()['result']['state']);
+        self::assertSame(1, $module->applyDnssec(11735)->getJson()['result']['applied_count']);
+    }
+
     /** @param array<string, mixed> $payload */
     private function createJsonResponse(array $payload): Response
     {

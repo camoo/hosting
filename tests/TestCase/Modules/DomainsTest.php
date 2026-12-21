@@ -95,4 +95,17 @@ class DomainsTest extends TestCase
         self::assertInstanceOf(Response::class, $this->oClientMocked->enableWhoisPrivacy(11));
         self::assertInstanceOf(Response::class, $this->oClientMocked->disableWhoisPrivacy(11));
     }
+
+    public function testDnssec(): void
+    {
+        self::assertInstanceOf(Response::class, $this->oClientMocked->getDnssecRecords(11));
+        self::assertInstanceOf(Response::class, $this->oClientMocked->getDnssecStatus(11));
+        self::assertInstanceOf(Response::class, $this->oClientMocked->generateDnssec(11));
+        self::assertInstanceOf(Response::class, $this->oClientMocked->applyDnssec(11));
+        self::assertInstanceOf(
+            Response::class,
+            $this->oClientMocked->addDnssecRecord(11, 2371, 13, 2, str_repeat('AB', 32))
+        );
+        self::assertInstanceOf(Response::class, $this->oClientMocked->deleteDnssecRecord(11, 88));
+    }
 }

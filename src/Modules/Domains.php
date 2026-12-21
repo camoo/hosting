@@ -109,4 +109,48 @@ class Domains extends AppModules
     {
         return $this->client->post('domains/whois-privacy/disable', ['id' => $id]);
     }
+
+    public function getDnssecRecords(int $id): Response
+    {
+        return $this->client->get('domains/dnssec/list', ['id' => $id]);
+    }
+
+    public function getDnssecStatus(int $id): Response
+    {
+        return $this->client->get('domains/dnssec/status', ['id' => $id]);
+    }
+
+    public function generateDnssec(int $id): Response
+    {
+        return $this->client->post('domains/dnssec/generate', ['id' => $id]);
+    }
+
+    public function applyDnssec(int $id): Response
+    {
+        return $this->client->post('domains/dnssec/apply', ['id' => $id]);
+    }
+
+    public function addDnssecRecord(
+        int $id,
+        int $keyTag,
+        int $algorithm,
+        int $digestType,
+        string $digest
+    ): Response {
+        return $this->client->post('domains/dnssec/add', [
+            'id' => $id,
+            'key_tag' => $keyTag,
+            'algorithm' => $algorithm,
+            'digest_type' => $digestType,
+            'digest' => $digest,
+        ]);
+    }
+
+    public function deleteDnssecRecord(int $id, int $dsId): Response
+    {
+        return $this->client->post('domains/dnssec/delete', [
+            'id' => $id,
+            'ds_id' => $dsId,
+        ]);
+    }
 }
